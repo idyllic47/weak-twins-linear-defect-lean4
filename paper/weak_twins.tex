@@ -1,0 +1,98 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\wt}{\operatorname{wt}}
+\newcommand{\id}[1]{\texttt{\detokenize{#1}}}
+\newtheorem{theorem}{Theorem}
+\title{A Linear Defect for Weak Twins in Permutations: Disproving the Asymptotic Half-Covering Conjecture}
+\author{idyllic47}
+\date{November 29, 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+Weak twins are two position-disjoint subsequences with the same sequence of rises and falls. We construct permutations of every sufficiently large length in which every pair of weak twins leaves a fixed positive proportion of positions unused. This disproves the asymptotic half-covering conjecture suggested by Dudek, Grytczuk and Ruci\'nski. The proof assigns powers of three as layer sizes and counts assignments against all possible alignments at once. A standalone Lean 4 library verifies the argument, a universal quarter-length lower bound and the exact values through length ten.
+\end{abstract}
+
+\section{The extremal question}
+For a permutation $\pi$ let $\wt(\pi)$ be the maximum common length of two weak twins and put $\wt(n)=\min_{\pi\in S_n}\wt(\pi)$. Thus the number of uncovered positions in an optimal pair is $n-2\wt(\pi)$. Dudek, Grytczuk and Ruci\'nski proved that for large $n$,
+$n/12\le\wt(n)\le n/2-\Omega(n^{1/3})$, and suggested $\wt(n)\sim n/2$ in their concluding remarks \cite[\S4]{dgr}. This would make the worst uncovered fraction tend to zero.
+\begin{theorem}\label{th:main}
+Set $A=3^{2^{1024}-1}$. For every $n\ge6A$,
+\[
+ n-2\wt(n)>\frac{n}{65536A},\qquad
+ \wt(n)<\left(\frac12-\frac{1}{131072A}\right)n .
+\]
+\end{theorem}
+The first inequality is \id{linear_defect_all_large} after clearing denominators. The second bounds the limit superior of $\wt(n)/n$ strictly below $1/2$. The conclusion concerns the worst permutation at each length. For a uniform random permutation, Liu, Tang and Wan obtain an asymptotically almost sure lower bound of $(1/3+0.0989-o(1))n$ even for alternating twins \cite{ltw}.
+
+\section{Universal guarantees and finite values}
+Write the two increasing index lists as $i_1,\ldots,i_w$ and $j_1,\ldots,j_w$. They have disjoint images and for each $t<w$,
+\[
+ \pi(i_t)<\pi(i_{t+1})\quad\Longleftrightarrow\quad
+ \pi(j_t)<\pi(j_{t+1}).
+\]
+Taking prefixes preserves the condition. Hence $w\le\wt(n)$ exactly when every permutation admits twins of length $w$ (\id{wt_spec}). The kernel proves the following values. The upper bounds evaluate specified permutations, and the lower bounds follow from local witnesses at lengths $2,5,8$ and restriction to prefixes.
+\[
+\begin{array}{c|rrrrrrrrrr}
+ n&1&2&3&4&5&6&7&8&9&10\\ \hline
+ \wt(n)&0&1&1&1&2&2&2&3&3&3
+\end{array}
+\]
+
+\paragraph{Transferring two columns across eight positions.}
+Process consecutive blocks from the right. Maintain two alternative twin pairs of equal length, with both heads below a cut $t$ in one pair and both at least $t$ in the other. For an empty suffix either alternative is available. In a new block choose two disjoint directed pairs of positions with the same sign. If their ends lie on the same side of $t$, attaching the opposite suffix makes the two new comparisons agree.
+
+To obtain two separated head intervals again, fix a value $u$ and discard the entry equal to $u$ if present, or any entry otherwise. Rank the remaining seven entries. The two cuts give $8^2$ cases. Write $a\to b$ for precedence of ranks. Suppose that no two eligible pairs have both starts strictly on one side of $u$. For four distinct ranks whose signs, starts and ends meet the required tests, $a\to b$ now forces $d\to c$, since $c\to d$ would finish the construction. In each case the certificate derives a precedence from its reverse and the reverse from the precedence. The 64 rows contain 484 implications in total. Thus some eligible head interval avoids each $u$. If all candidate intervals intersected pairwise, their smallest right endpoint would belong to them all. Two intervals are therefore separated and supply the alternatives for the next block. Each eight positions add two columns. With four to seven positions left, two of any three lie on the same side of the cut and extend the opposite suffix by one. This gives $\wt(n)\ge\lfloor n/4\rfloor$ (\id{wt_quarter}).
+
+\paragraph{Runs and square lengths.}
+For a partition into contiguous monotone segments of lengths $\ell_i$, the run construction joins $\sum_i\lfloor\max(\ell_i-3,0)/2\rfloor$ columns. In a long segment the end positions supply a pair on the required side of the suffix cut and monotonicity permits successive pairs of the same sign. Each segment costs at most four unused positions. Cutting at changes of direction gives at most $e+1$ segments for $e$ interior extrema, so $2\wt(\pi)\ge n-4(e+1)$ (\id{few_extrema}). In particular near-half coverage holds when $e=o(n)$.
+
+For $n=k^2$, stack increasing layers of sizes $2j+1$, $j=k-1,\ldots,0$, with the largest values first. Budget $j$ columns to layer $j$. In the first aligned layer pair $(r,s)$ reorder the names so $r\le s$. A self-pair consumes two positions per column and uses only its own layer. For $r<s$, every use of $s$ is paired with $r$ by layer order. Deleting all columns incident to $r$ removes at most $2r+1\le r+s$ columns and frees both budgets. Induction gives $2\wt(k^2)+k\le k^2$. For $n\ge1$, retain bottom layers of total size $k^2$ for $k=\lfloor\sqrt n\rfloor-1$ and add a top layer of size $\ell=n-k^2$. Its budget $\lfloor\ell/2\rfloor$ exceeds those of the retained layers, so the same elimination gives $2\wt(n)+k\le n$ (\id{wt_sqrt_upper}).
+
+\section{Alignments in a layered permutation}
+Number the $m$ layers in position order. In \id{layered}, entries within a layer increase and every entry of an earlier layer exceeds every entry of a later one. A rise stays in its layer, and a fall advances to a larger layer index. Consequently the ordered pair of layer indices in an aligned column either repeats or increases strictly in both coordinates at the next column. Compress equal pairs. The remaining pairs form the graph of a strictly increasing injection from one subset of $[m]$ to another. Call this graph the support. The two subsets determine it, giving at most $4^m$ supports.
+
+Give each directed edge its column multiplicity. At each vertex the sum of incident multiplicities, counting a loop twice, is bounded by the layer size. Both indegree and outdegree are at most one. On a directed nonloop path, the first inequality between successive vertices propagates by monotonicity of the injection, so a return is impossible. Each component is a loop, an isolated vertex or a path. List each path along its edges, in either direction. While at least 256 vertices remain, cut off the first 128. Keep the final group intact. Every group of size $s<128$ is a whole component, and each other group has $128\le s\le255$.
+
+\section{Counting the layer sizes}
+Choose independent ranks $r_i$ uniformly from $\{0,\ldots,Q-1\}$ and give layer $i$ capacity $B^{r_i}$, for odd $B\ge3$. If a group contains a vertex whose capacity cannot be used in full, the group costs at least one position. A loop always loses a position by parity. A singleton without edges loses its entire capacity. At an interior strict rank peak the central capacity exceeds the sum of both neighbors' capacities. The same reasoning holds at an endpoint maximum of a whole path using just its one neighbor. These conclusions use only capacity constraints and apply to every multiplicity assignment.
+
+\paragraph{Kernel-verified choice.}
+Set $Q=2^{1024}$ and $B=3$. A short whole group with distinct ranks loses a position at its unique maximum. A long group with distinct ranks loses a position if its interior has a strict peak. Declare a group to pass if it contains a repeated rank, or if it is long and peak-free. Failure therefore certifies a loss. For $s\le255$ the probability of a collision is at most $\binom{s}{2}/Q\le8^{-s}$. Conditional on distinctness, all $s!$ relative orders have equal weight. A peak-free order decreases to its minimum and then increases: the elements to the left of the minimum determine the order. Thus exactly $2^{s-1}$ orders qualify. For $s\ge128$, $s!\ge16^s$ (check $128!$ and induct), so their conditional fraction is at most $8^{-s}$. The pass probability is at most $(2/9)^s$, using $2\cdot8^{-s}\le(2/9)^s$ for the long groups. The module verifies these counts with finite lists and natural-number inequalities.
+
+\paragraph{Smaller alphabet by an exact recurrence.}
+Alternatively take $Q=16384$, $B=129$. Saturation of a short whole path requires equal sums of capacities on its two parity classes, since every edge contributes equally to both. Fewer than 128 vertices preclude a carry in base 129. Equality thus requires matching rank multisets. Odd sizes cannot pass; for $s=2h$ the probability is at most $h!/Q^h\le(1/16)^{2h}$, by conditioning on one class and counting orderings of the other. Use parity failure for loops independently of that test.
+
+For a long group use absence of an interior strict peak, allowing ties. Let $F_t(i),R_t(i)$ count peak-free length-$t$ words ending at rank $i$, with last step respectively non-rising or rising. Start with $F_1(i)=1,\ R_1(i)=0$ and write $T_t=F_t+R_t$. Appending $i$ gives
+\[
+ F_{t+1}(i)=T_t(i)+\sum_{j>i}F_t(j),\qquad
+ R_{t+1}(i)=\sum_{j<i}T_t(j).
+\]
+A descent may follow a tie or descent, whereas a tie may follow either state. In \id{explore_p08.py}, integer prefix and suffix sums evaluate this recurrence. For each $128\le s\le255$ they certify $9^s\sum_i T_s(i)\le(2Q)^s$. Thus the same pass-probability bound holds. This parameter improvement uses a Python arithmetic certificate; the Lean theorem uses the preceding collision argument.
+
+\paragraph{One word for every support.}
+Fix a support. Its groups partition the vertices, so the tests depend on disjoint sets of independent ranks. Let $K$ count failed groups and set $z=2^{-1024}$. For each group the expected factor $z^{\mathbf1_{\rm fail}}$ is at most $(2/9)^s+z\le(4/17)^s$ for $1\le s\le255$. Multiplying and summing over supports $H$ gives
+\[
+ \mathbb E\sum_H z^{K(H)}\le 4^m(4/17)^m
+ =(16/17)^m<z^{m/32768}
+\]
+for $m>0$, since $2\cdot16^{32}<17^{32}$. Some assignment has sum below this last threshold. Every summand then lies below it, so every support has $K(H)>m/32768$. Distinct failed groups charge distinct unused positions. In Lean the same averaging argument clears denominators before summing integer weights. The declarations \id{exists_simultaneous_failures} and \id{exists_rank_word} respectively produce the simultaneous assignment and its defect guarantee.
+
+\paragraph{Padding to a prescribed length.}
+In either version put $A=B^{Q-1}$, $q=\lfloor n/A\rfloor$, $m=q-2$. For $n\ge6A$ the $m$ old layers have total size $S\le mA$. Append a bottom layer of size $d=n-S\ge2A$. Columns touching the last layer form a suffix. If the support contains its loop, at most $\lfloor d/2\rfloor$ columns use it. Otherwise strict order allows at most one incident edge: two edges $(i,m),(m,j)$ with $i,j<m$ would cross. Its old endpoint permits at most $A$ columns. Removing this suffix therefore leaves old twins and removes at most $d/2$ columns. The uncovered count can only increase under padding. Since $n<(q+1)A\le2mA$, the uncovered count exceeds $m/32768>n/(65536A)$. Minimizing twin length across permutations yields Theorem~\ref{th:main} for the ternary choice. The recurrence gives the same formula with the smaller $A=129^{16383}$.
+
+\section{Formalization and reproducibility}
+\id{WeakTwins.Core} defines the extremal function and proves the transfer, run, staircase and small-length results. \id{WeakTwins.LayeredLinearDefect} imports it and proves Theorem~\ref{th:main}. In particular \id{dgr_conjecture_disproved} exhibits integers $C>0,N_0$ such that $n<C(n-2\wt(n))$ for all $n\ge N_0$. Taking this $C$ in the definition of a sublinear defect gives \id{defect_not_sublinear}.
+
+The package pins Lean 4.36.0 and uses its bundled library. The external dependency audit of the 27 public results in the README returns only propositional extensionality for \id{twins_prefix}. The other 26 use propositional extensionality, classical choice and quotient soundness. The Python scripts independently replay the transfer certificate, enumerate all permutations through length ten, and check the rank recurrence and compressed supports. The sampled three-pair transfer tests in the exploration script are finite experiments. The README gives commands to reproduce each check. This preliminary manuscript was prepared with AI assistance.
+
+\begin{thebibliography}{9}
+\bibitem{dgr} A. Dudek, J. Grytczuk and A. Ruci\'nski.
+\href{https://math.colgate.edu/~integers/graham10/graham10.pdf}{On weak twins and up-and-down sub-permutations}.
+\emph{Integers} \textbf{21A} (2021), A10.
+\bibitem{ltw} E. Liu, L. Tang and J. Wan.
+\href{https://arxiv.org/abs/2510.04335}{Results on long twins in random words and permutations}.
+arXiv:2510.04335 (2025).
+\end{thebibliography}
+\end{document}

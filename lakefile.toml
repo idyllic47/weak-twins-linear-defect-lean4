@@ -1,0 +1,5 @@
+name = "WeakTwins"
+defaultTargets = ["WeakTwins"]
+
+[[lean_lib]]
+name = "WeakTwins"
